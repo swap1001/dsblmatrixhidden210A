@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dynamic Matrix with Input Headers</title>
+<style>
+  table {
+    border-collapse: collapse;
+    margin-top: 10px;
+  }
+  th, td {
+    border: 1px solid #555;
+    padding: 8px 12px;
+    text-align: center;
+    position: relative;
+    vertical-align: middle;
+  }
+  th {
+    background-color: #ddd;
+  }
+  th[contenteditable="true"],
+  td[contenteditable="true"] {
+    background-color: #f9f9f9;
+    cursor: text;
+  }
+
+  /* Diagonal split for top-left cell */
+  .diagonal-header {
+    width: 120px;
+    height: 60px;
+    padding: 0;
+    overflow: visible;
+  }
+  .diagonal-header .left-text {
+    position: absolute;
+    top: 38px;
+    left: 5px;
+    font-weight: bold;
+    font-size: 14px;
+    color: #333;
+  }
+  .diagonal-header .right-text {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    font-weight: bold;
+    font-size: 14px;
+    color: #333;
+  }
+
+  label {
+    font-weight: bold;
+    margin-right: 5px;
+  }
+  input {
+    width: 150px;
+    padding: 4px 6px;
+    margin-right: 10px;
+  }
+
+  /* Button styles */
+  .button-container {
+    text-align: center;
+    margin: 15px 0;
+  }
+  .button-container button {
+    font-size: 16px;
+    padding: 8px 18px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    margin: 5px;
+  }
+  .button-container button:hover {
+    background-color: #45a049;
+  }
+</style>
+</head>
+<body>
+
+<!-- Inputs for lengths -->
+<div>
+  <label for="implantLengths">Add Implant lengths in mm (comma separated):</label>
+  <input type="text" id="implantLengths" value="7,8,9.." />
+</div>
+<div>
+  <label for="drillLengths">Add Drill lengths in mm (comma separated):</label>
+  <input type="text" id="drillLengths" value="17,18,19.." />
+</div>
+
+<!-- Update button above matrix -->
+<div class="button-container">
+  <button onclick="updateMatrix()">Update Matrix</button>
+</div>
+
+<!-- Matrix Table -->
+<table id="matrixTable">
+  <thead>
+    <tr>
+      <th class="diagonal-header" contenteditable="false">
+        <span class="left-text">Implant length ↓</span>
+        <span class="right-text">Drill length →</span>
+      </th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<!-- Save button below matrix -->
+<div class="button-container">
+  <button onclick="sendMatrixData()">Save Matrix to Form</button>
+</div>
+
+<script>
+const table = document.getElementById("matrixTable");
+
+function updateMatrix() {
+  const implantInput = document.getElementById("implantLengths").value;
+  const drillInput = document.getElementById("drillLengths").value;
+
+  const implantLengths = implantInput.split(',').map(x => x.trim()).filter(x => x !== '');
+  const drillLengths = drillInput.split(',').map(x => x.trim()).filter(x => x !== '');
+
+  const theadRow = table.tHead.rows[0];
+  while (theadRow.cells.length > 1) {
+    theadRow.deleteCell(1);
+  }
+
+  for (let drill of drillLengths) {
+    const th = document.createElement('th');
+    th.contentEditable = "true";
+    th.textContent = drill;
+    theadRow.appendChild(th);
+  }
+
+  const tbody = table.tBodies[0];
+  tbody.innerHTML = '';
+
+  for (let implant of implantLengths) {
+    const tr = document.createElement('tr');
+
+    const rowHeader = document.createElement('th');
+    rowHeader.contentEditable = "true";
+    rowHeader.textContent = implant;
+    tr.appendChild(rowHeader);
+
+    for (let j = 0; j < drillLengths.length; j++) {
+      const td = document.createElement('td');
+      td.contentEditable = "true";
+      td.textContent = '';
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+}
+
+function getMatrixData() {
+  const rows = [];
+  for (let i = 0; i < table.rows.length; i++) {
+    const cells = [];
+    for (let j = 0; j < table.rows[i].cells.length; j++) {
+      cells.push(table.rows[i].cells[j].innerText.trim());
+    }
+    rows.push(cells);
+  }
+  return rows;
+}
+
+function sendMatrixData() {
+  const matrixValue = JSON.stringify(getMatrixData());
+  window.parent.postMessage({
+    action: "setFieldValue",
+    name: "{typeA210}", // Unique Name of Jotform hidden field
+    value: matrixValue
+  }, "*");
+  alert("Matrix data sent to form!");
+}
+
+// Initialize default matrix on load
+window.onload = updateMatrix;
+</script>
+
+</body>
+</html>
